@@ -1,0 +1,50 @@
+volumes:
+  caddy_data:
+
+networks:
+  demo:
+    name: demo
+    driver: bridge
+
+services:
+  caddy:
+    build:
+      context: ./caddy
+    image: caddy:cloudflare
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/conf:/etc/caddy
+      - caddy_data:/data
+    environment:
+      - SSL_EMAIL=${SSL_EMAIL}
+      - CF_DNS_TOKEN=${CF_DNS_TOKEN}
+      - NEXT_PUBLIC_APP_DOMAIN=${NEXT_PUBLIC_APP_DOMAIN}
+    depends_on:
+      - nextjs
+    networks:
+      - demo
+
+  nextjs:
+    build:
+      context: .
+      args:
+        - NEXT_PUBLIC_INFURA_API_KEY=$NEXT_PUBLIC_INFURA_API_KEY
+        - NEXT_PUBLIC_PROJECT_ID=$NEXT_PUBLIC_PROJECT_ID
+        - NEXT_PUBLIC_APP_DOMAIN=$NEXT_PUBLIC_APP_DOMAIN
+    image: nextjs/firmas:latest
+    container_name: demo-firmas
+    restart: always
+    healthcheck:
+      test: ["CMD", "node", "-v"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      - ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
+    networks:
+      - demo
